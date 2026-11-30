@@ -13,6 +13,8 @@ const Dashboard = () => {
   const [ pendingMessage, setPendingMessage ] = useState(null)
   const [ openMenuChatId, setOpenMenuChatId ] = useState(null)
   const [ deletingChatId, setDeletingChatId ] = useState(null)
+  const [ copiedMessageId, setCopiedMessageId ] = useState(null)
+  const [ copyError, setCopyError ] = useState('')
   const chats = useSelector((state) => state.chat.chats)
   const currentChatId = useSelector((state) => state.chat.currentChatId)
   const loading = useSelector((state) => state.chat.loading)
@@ -43,6 +45,25 @@ const Dashboard = () => {
       setPendingMessage(null)
     } else {
       setPendingMessage({ content: trimmedMessage, failed: true })
+    }
+  }
+
+  const copyMessage = async (message) => {
+    setCopyError('')
+    if (!navigator.clipboard?.writeText) {
+      setCopyError('Clipboard access is unavailable in this browser.')
+      return
+    }
+
+    try {
+      await navigator.clipboard.writeText(message.content)
+      setCopiedMessageId(message.id)
+    } catch (error) {
+      setCopyError(
+        error instanceof Error
+          ? `Unable to copy message: ${error.message}`
+          : 'Unable to copy message. Check clipboard permissions and try again.'
+      )
     }
   }
 
@@ -206,24 +227,37 @@ const Dashboard = () => {
                     : 'mr-auto border-none text-white/90'
                   }`}
               >
-                {message.role === 'user' ? (
-                  <p>{message.content}</p>
-                ) : (
-                  <ReactMarkdown
-                    components={{
-                      p: ({ children }) => <p className='mb-2 last:mb-0'>{children}</p>,
-                      ul: ({ children }) => <ul className='mb-2 list-disc pl-5'>{children}</ul>,
-                      ol: ({ children }) => <ol className='mb-2 list-decimal pl-5'>{children}</ol>,
-                      code: ({ children }) => <code className='rounded bg-white/10 px-1 py-0.5'>{children}</code>,
-                      pre: ({ children }) => <pre className='mb-2 overflow-x-auto rounded-xl bg-black/30 p-3'>{children}</pre>
-                    }}
-                    remarkPlugins={[remarkGfm]}
+                <div>
+                  {message.role === 'user' ? (
+                    <p>{message.content}</p>
+                  ) : (
+                    <ReactMarkdown
+                      components={{
+                        p: ({ children }) => <p className='mb-2 last:mb-0'>{children}</p>,
+                        ul: ({ children }) => <ul className='mb-2 list-disc pl-5'>{children}</ul>,
+                        ol: ({ children }) => <ol className='mb-2 list-decimal pl-5'>{children}</ol>,
+                        code: ({ children }) => <code className='rounded bg-white/10 px-1 py-0.5'>{children}</code>,
+                        pre: ({ children }) => <pre className='mb-2 overflow-x-auto rounded-xl bg-black/30 p-3'>{children}</pre>
+                      }}
+                      remarkPlugins={[remarkGfm]}
+                    >
+                      {message.content}
+                    </ReactMarkdown>
+                  )}
+                  <button
+                    type='button'
+                    onClick={() => copyMessage(message)}
+                    aria-label={`Copy ${message.role === 'user' ? 'your message' : 'answer'}`}
+                    className='mt-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-white/55 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-white'
                   >
-                    {message.content}
-                  </ReactMarkdown>
-                )}
+                    {copiedMessageId === message.id ? 'Copied!' : 'Copy'}
+                  </button>
+                </div>
               </div>
             ))}
+            {copyError && (
+              <p role='alert' className='text-sm text-red-400'>{copyError}</p>
+            )}
             {pendingMessage && (
               <div className='ml-auto w-fit max-w-[82%] rounded-2xl rounded-br-none bg-white/12 px-4 py-3 text-sm text-white md:text-base'>
                 <p>{pendingMessage.content}</p>
