@@ -8,7 +8,7 @@ import { useAuth } from '../../auth/hook/useAuth'
 
 const Dashboard = () => {
   const chat = useChat()
-  const { initializeSocketConnection, handleGetChats } = chat
+  const { initializeSocketConnection, handleGetChats, handleNewChat } = chat
   const [ chatInput, setChatInput ] = useState('')
   const [ pendingMessage, setPendingMessage ] = useState(null)
   const chats = useSelector((state) => state.chat.chats)
@@ -17,6 +17,9 @@ const Dashboard = () => {
   const error = useSelector((state) => state.chat.error)
   const authError = useSelector((state) => state.auth.error)
   const { handleLogout } = useAuth()
+  const sortedChats = Object.values(chats).sort((firstChat, secondChat) => (
+    new Date(secondChat.lastUpdated || 0).getTime() - new Date(firstChat.lastUpdated || 0).getTime()
+  ))
 
   useEffect(() => {
     initializeSocketConnection()
@@ -45,19 +48,48 @@ const Dashboard = () => {
     chat.handleOpenChat(chatId,chats)
   }
 
+  const startNewChat = () => {
+    if (loading) {
+      return
+    }
+
+    handleNewChat()
+    setChatInput('')
+    setPendingMessage(null)
+  }
+
   return (
     <main className='min-h-screen w-full bg-[#07090f] p-3 text-white md:p-5'>
       <section className='mx-auto flex h-[calc(100vh-1.5rem)] w-full gap-4 rounded-3xl border   p-1 md:h-[calc(100vh-2.5rem)] md:gap-6 md:p-1 border-none'>
         <aside className='hidden h-full w-72 shrink-0 rounded-3xl border  bg-[#080b12] p-4 md:flex md:flex-col'>
-          <h1 className='mb-5 text-3xl font-semibold tracking-tight'>Perplexity</h1>
+          <h1 className='mb-5 text-2xl font-semibold tracking-tight'>Perplexity</h1>
 
-          <div className='space-y-2'>
-            {Object.values(chats).map((chat,index) => (
+          <button
+            type='button'
+            onClick={startNewChat}
+            disabled={loading}
+            className='mb-6 flex w-full items-center justify-center gap-2 rounded-xl border border-white/40 px-4 py-3 text-sm font-medium transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50'
+          >
+            <span aria-hidden='true' className='text-lg leading-none'>+</span>
+            New chat
+          </button>
+
+          <h2 className='mb-3 text-xs font-semibold uppercase tracking-wider text-white/50'>History</h2>
+          <div className='min-h-0 flex-1 space-y-2 overflow-y-auto pr-1'>
+            {sortedChats.length === 0 && (
+              <p className='px-2 py-3 text-sm text-white/45'>Your searches will appear here.</p>
+            )}
+            {sortedChats.map((chat) => (
               <button
-                onClick={()=>{openChat(chat.id)}}
-                key={index}
+                onClick={() => openChat(chat.id)}
+                key={chat.id}
                 type='button'
-                className='w-full cursor-pointer rounded-xl border border-white/60 bg-transparent px-3 py-2 text-left text-base font-medium text-white/90 transition hover:border-white hover:text-white'
+                disabled={loading}
+                className={`w-full cursor-pointer truncate rounded-xl border px-3 py-2 text-left text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  currentChatId === chat.id
+                    ? 'border-white/50 bg-white/10 text-white'
+                    : 'border-transparent text-white/65 hover:border-white/20 hover:bg-white/5 hover:text-white'
+                }`}
               >
                 {chat.title}
               </button>
@@ -70,6 +102,14 @@ const Dashboard = () => {
             {authError && <p role='alert' className='text-sm text-red-400'>{authError}</p>}
             <button
               type='button'
+              onClick={startNewChat}
+              disabled={loading}
+              className='rounded-lg border border-white/40 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 md:hidden'
+            >
+              New chat
+            </button>
+            <button
+              type='button'
               onClick={handleLogout}
               className='rounded-lg border border-white/40 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10'
             >
@@ -77,6 +117,16 @@ const Dashboard = () => {
             </button>
           </header>
           <div className='messages flex-1 space-y-3 overflow-y-auto pr-1 pb-30'>
+            {!currentChatId && !pendingMessage && !loading && (
+              <div className='flex h-full flex-col items-center justify-center px-4 text-center'>
+                <h2 className='text-2xl font-semibold tracking-tight text-white md:text-3xl'>
+                  What would you like to explore?
+                </h2>
+                <p className='mt-3 max-w-md text-sm text-white/55 md:text-base'>
+                  Ask a question to start a new search. Your conversations will be saved in History.
+                </p>
+              </div>
+            )}
             {chats[ currentChatId ]?.messages.map((message) => (
               <div
                 key={message.id}

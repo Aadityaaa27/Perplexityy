@@ -1,6 +1,6 @@
 import { initializeSocketConnection } from "../service/chat.socket";
 import { sendMessage, getChats, getMessages } from "../service/chat.api";
-import { setChats, setCurrentChatId, setError, setLoading, createNewChat, addNewMessage, addMessages } from "../chat.slice";
+import { setChats, setCurrentChatId, setError, setLoading, createNewChat, removeChat, updateChatLastUpdated, addNewMessage, addMessages } from "../chat.slice";
 import { useDispatch } from "react-redux";
 import { useCallback } from "react";
 
@@ -13,13 +13,30 @@ export const useChat = () => {
     const handleSendMessage = useCallback(async ({ message, chatId }) => {
         dispatch(setLoading(true))
         dispatch(setError(null))
+        const optimisticChatId = chatId ? null : `pending-${Date.now()}`
+        if (optimisticChatId) {
+            dispatch(createNewChat({
+                chatId: optimisticChatId,
+                title: message.replace(/\s+/g, " ").slice(0, 40).trim() || "New Chat",
+                lastUpdated: new Date().toISOString(),
+            }))
+            dispatch(setCurrentChatId(optimisticChatId))
+        }
+
         try {
             const data = await sendMessage({ message, chatId })
             const { chat, aiMessage } = data
-            if (!chatId) {
+            if (optimisticChatId) {
+                dispatch(removeChat(optimisticChatId))
                 dispatch(createNewChat({
                     chatId: chat._id,
                     title: chat.title,
+                    lastUpdated: chat.updatedAt,
+                }))
+            } else {
+                dispatch(updateChatLastUpdated({
+                    chatId: chat._id,
+                    lastUpdated: chat.updatedAt,
                 }))
             }
             dispatch(addNewMessage({
@@ -35,6 +52,9 @@ export const useChat = () => {
             dispatch(setCurrentChatId(chat._id))
             return true
         } catch (error) {
+            if (optimisticChatId) {
+                dispatch(removeChat(optimisticChatId))
+            }
             dispatch(setError(
                 error.response?.data?.message
                 || error.response?.data?.err
@@ -45,6 +65,11 @@ export const useChat = () => {
         } finally {
             dispatch(setLoading(false))
         }
+    }, [dispatch])
+
+    const handleNewChat = useCallback(() => {
+        dispatch(setCurrentChatId(null))
+        dispatch(setError(null))
     }, [dispatch])
 
     const handleGetChats = useCallback(async () => {
@@ -109,6 +134,7 @@ export const useChat = () => {
     return {
         initializeSocketConnection,
         handleSendMessage,
+        handleNewChat,
         handleGetChats,
         handleOpenChat
     }

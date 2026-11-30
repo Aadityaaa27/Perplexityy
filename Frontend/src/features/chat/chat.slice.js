@@ -22,13 +22,25 @@ const chatSlice = createSlice({
             state.loading = action.payload;
         },
         createNewChat: (state, action) => {
-            const { chatId, title } = action.payload;
+            const { chatId, title, lastUpdated = null } = action.payload;
             state.chats[chatId] = {
                 id: chatId,
                 title,
                 messages: [],
-                lastUpdated: null,
+                lastUpdated,
             };
+        },
+        removeChat: (state, action) => {
+            delete state.chats[action.payload];
+            if (state.currentChatId === action.payload) {
+                state.currentChatId = null;
+            }
+        },
+        updateChatLastUpdated: (state, action) => {
+            const { chatId, lastUpdated } = action.payload;
+            if (state.chats[chatId]) {
+                state.chats[chatId].lastUpdated = lastUpdated;
+            }
         },
         addNewMessage: (state, action) => {
             const { chatId, content, role } = action.payload;
@@ -64,6 +76,8 @@ export const {
     setError,
     setLoading,
     createNewChat,
+    removeChat,
+    updateChatLastUpdated,
     addNewMessage,
     addMessages,
 } = chatSlice.actions;
