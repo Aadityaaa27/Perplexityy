@@ -1,5 +1,5 @@
 import { initializeSocketConnection } from "../service/chat.socket";
-import { sendMessage, getChats, getMessages } from "../service/chat.api";
+import { sendMessage, getChats, getMessages, deleteChat } from "../service/chat.api";
 import { setChats, setCurrentChatId, setError, setLoading, createNewChat, removeChat, updateChatLastUpdated, addNewMessage, addMessages } from "../chat.slice";
 import { useDispatch } from "react-redux";
 import { useCallback } from "react";
@@ -72,6 +72,23 @@ export const useChat = () => {
         dispatch(setError(null))
     }, [dispatch])
 
+    const handleDeleteChat = useCallback(async (chatId) => {
+        dispatch(setError(null))
+        try {
+            await deleteChat(chatId)
+            dispatch(removeChat(chatId))
+            return true
+        } catch (error) {
+            dispatch(setError(
+                error.response?.data?.message
+                || error.response?.data?.err
+                || error.message
+                || "Failed to delete chat"
+            ))
+            return false
+        }
+    }, [dispatch])
+
     const handleGetChats = useCallback(async () => {
         dispatch(setLoading(true))
         dispatch(setError(null))
@@ -135,6 +152,7 @@ export const useChat = () => {
         initializeSocketConnection,
         handleSendMessage,
         handleNewChat,
+        handleDeleteChat,
         handleGetChats,
         handleOpenChat
     }

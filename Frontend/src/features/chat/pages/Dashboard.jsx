@@ -11,6 +11,8 @@ const Dashboard = () => {
   const { initializeSocketConnection, handleGetChats, handleNewChat } = chat
   const [ chatInput, setChatInput ] = useState('')
   const [ pendingMessage, setPendingMessage ] = useState(null)
+  const [ openMenuChatId, setOpenMenuChatId ] = useState(null)
+  const [ deletingChatId, setDeletingChatId ] = useState(null)
   const chats = useSelector((state) => state.chat.chats)
   const currentChatId = useSelector((state) => state.chat.currentChatId)
   const loading = useSelector((state) => state.chat.loading)
@@ -56,6 +58,24 @@ const Dashboard = () => {
     handleNewChat()
     setChatInput('')
     setPendingMessage(null)
+    setOpenMenuChatId(null)
+  }
+
+  const deleteHistoryChat = async (historyChat) => {
+    if (!window.confirm(`Delete "${historyChat.title}"? This cannot be undone.`)) {
+      setOpenMenuChatId(null)
+      return
+    }
+
+    setDeletingChatId(historyChat.id)
+    const deleted = await chat.handleDeleteChat(historyChat.id)
+    setDeletingChatId(null)
+    setOpenMenuChatId(null)
+
+    if (deleted && currentChatId === historyChat.id) {
+      setChatInput('')
+      setPendingMessage(null)
+    }
   }
 
   return (
@@ -79,20 +99,71 @@ const Dashboard = () => {
             {sortedChats.length === 0 && (
               <p className='px-2 py-3 text-sm text-white/45'>Your searches will appear here.</p>
             )}
-            {sortedChats.map((chat) => (
-              <button
-                onClick={() => openChat(chat.id)}
-                key={chat.id}
-                type='button'
-                disabled={loading}
-                className={`w-full cursor-pointer truncate rounded-xl border px-3 py-2 text-left text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                  currentChatId === chat.id
-                    ? 'border-white/50 bg-white/10 text-white'
-                    : 'border-transparent text-white/65 hover:border-white/20 hover:bg-white/5 hover:text-white'
+            {sortedChats.map((historyChat) => (
+              <div
+                key={historyChat.id}
+                className={`group flex items-center gap-1 rounded-xl border transition ${
+                  currentChatId === historyChat.id
+                    ? 'border-white/30 bg-white/10'
+                    : 'border-transparent hover:border-white/20 hover:bg-white/5'
                 }`}
               >
-                {chat.title}
-              </button>
+                <button
+                  onClick={() => {
+                    openChat(historyChat.id)
+                    setOpenMenuChatId(null)
+                  }}
+                  type='button'
+                  disabled={loading}
+                  className={`min-w-0 flex-1 cursor-pointer truncate px-3 py-2 text-left text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    currentChatId === historyChat.id ? 'text-white' : 'text-white/65 group-hover:text-white'
+                  }`}
+                >
+                  {historyChat.title}
+                </button>
+                <div
+                  className='relative shrink-0 pr-1'
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) {
+                      setOpenMenuChatId(null)
+                    }
+                  }}
+                >
+                  <button
+                    type='button'
+                    aria-label={`More options for ${historyChat.title}`}
+                    aria-haspopup='menu'
+                    aria-expanded={openMenuChatId === historyChat.id}
+                    disabled={loading || deletingChatId === historyChat.id}
+                    onClick={() => setOpenMenuChatId(
+                      openMenuChatId === historyChat.id ? null : historyChat.id
+                    )}
+                    className='rounded-lg p-1.5 text-white/55 transition hover:bg-white/10 hover:text-white focus:text-white disabled:cursor-not-allowed disabled:opacity-40'
+                  >
+                    <svg aria-hidden='true' viewBox='0 0 24 24' className='h-4 w-4' fill='currentColor'>
+                      <circle cx='5' cy='12' r='1.7' />
+                      <circle cx='12' cy='12' r='1.7' />
+                      <circle cx='19' cy='12' r='1.7' />
+                    </svg>
+                  </button>
+                  {openMenuChatId === historyChat.id && (
+                    <div
+                      role='menu'
+                      className='absolute right-0 top-full z-30 mt-1 min-w-32 rounded-lg border border-white/15 bg-[#11151f] p-1 shadow-xl'
+                    >
+                      <button
+                        type='button'
+                        role='menuitem'
+                        disabled={deletingChatId === historyChat.id}
+                        onClick={() => deleteHistoryChat(historyChat)}
+                        className='w-full rounded-md px-3 py-2 text-left text-sm text-red-300 transition hover:bg-red-400/10 hover:text-red-200 disabled:opacity-50'
+                      >
+                        Delete chat
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             ))}
           </div>
         </aside>
