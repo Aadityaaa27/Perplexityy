@@ -52,9 +52,14 @@ const Register = () => {
                 minLength={3}
                 maxLength={30}
                 pattern="[A-Za-z0-9_]+"
+                title="Use 3-30 letters, numbers, or underscores only. No spaces."
+                aria-describedby="username-help"
                 required
                 className="w-full rounded-lg border border-zinc-700 bg-zinc-950/80 px-4 py-3 text-zinc-100 outline-none ring-0 transition focus:border-[#31b8c6] focus:shadow-[0_0_0_3px_rgba(49,184,198,0.25)]"
               />
+              <p id="username-help" className="mt-2 text-xs text-zinc-400">
+                3-30 characters; letters, numbers, and _ only. No spaces.
+              </p>
             </div>
 
             <div>
@@ -83,9 +88,14 @@ const Register = () => {
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Create a password"
                 minLength={6}
+                title="Password must be at least 6 characters."
+                aria-describedby="password-help"
                 required
                 className="w-full rounded-lg border border-zinc-700 bg-zinc-950/80 px-4 py-3 text-zinc-100 outline-none ring-0 transition focus:border-[#31b8c6] focus:shadow-[0_0_0_3px_rgba(49,184,198,0.25)]"
               />
+              <p id="password-help" className="mt-2 text-xs text-zinc-400">
+                Minimum 6 characters.
+              </p>
             </div>
 
             <button
