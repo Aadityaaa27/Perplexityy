@@ -16,12 +16,13 @@ const searchInternetTool = tool(
 
 const geminiModels = new Map();
 const agents = new Map();
-const fallbackModel = "gemini-3.5-flash-lite";
+const fastModel = "gemini-3.5-flash-lite";
+const fallbackModel = "gemini-3.6-flash";
 
 function getConfiguredModel() {
     const configuredModel = process.env.GEMINI_MODEL;
     return !configuredModel || configuredModel === "gemini-2.5-flash"
-        ? "gemini-3.6-flash"
+        ? fastModel
         : configuredModel;
 }
 
@@ -78,7 +79,7 @@ export async function generateResponse(messages) {
         return response.messages[response.messages.length - 1].text;
     } catch (error) {
         const status = getErrorStatus(error);
-        const alternateModel = modelName === fallbackModel ? "gemini-3.6-flash" : fallbackModel;
+        const alternateModel = modelName === fallbackModel ? fastModel : fallbackModel;
         if (![ 404, 429, 503, 504 ].includes(status)) {
             throw error;
         }
