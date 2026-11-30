@@ -8,19 +8,17 @@ import { Navigate } from 'react-router'
 const Login = () => {
     const [ email, setEmail ] = useState('')
     const [ password, setPassword ] = useState('')
-    const [ verificationMessage, setVerificationMessage ] = useState('')
 
     const user = useSelector(state => state.auth.user)
     const loading = useSelector(state => state.auth.loading)
     const error = useSelector(state => state.auth.error)
 
-    const { handleLogin, handleResendVerification } = useAuth()
+    const { handleLogin } = useAuth()
 
     const navigate = useNavigate()
 
     const submitForm = async (event) => {
         event.preventDefault()
-        setVerificationMessage('')
 
         const payload = {
             email,
@@ -32,14 +30,6 @@ const Login = () => {
             navigate("/")
         }
 
-    }
-
-    const resendVerification = async () => {
-        setVerificationMessage('')
-        const result = await handleResendVerification({ email })
-        if (result) {
-            setVerificationMessage(result.message)
-        }
     }
 
     if(!loading && user){
@@ -59,7 +49,6 @@ const Login = () => {
 
                     <form onSubmit={submitForm} className="mt-8 space-y-5">
                         {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-                        {verificationMessage && <p role="status" className="text-sm text-emerald-400">{verificationMessage}</p>}
                         <div>
                             <label htmlFor="email" className="mb-2 block text-sm font-medium text-zinc-200">
                                 Email
@@ -98,15 +87,6 @@ const Login = () => {
                             {loading ? 'Logging in...' : 'Login'}
                         </button>
                     </form>
-
-                    <button
-                        type="button"
-                        onClick={resendVerification}
-                        disabled={loading || !email.trim()}
-                        className="mt-4 w-full text-sm font-medium text-[#31b8c6] transition hover:text-[#45c7d4] disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        Resend verification email
-                    </button>
 
                     <p className="mt-6 text-center text-sm text-zinc-300">
                         Don&apos;t have an account?{' '}

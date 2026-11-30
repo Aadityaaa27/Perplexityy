@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useSelector } from 'react-redux'
 import { useAuth } from '../hook/useAuth'
 
@@ -7,10 +7,10 @@ const Register = () => {
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [successMessage, setSuccessMessage] = useState('')
   const error = useSelector((state) => state.auth.error)
   const loading = useSelector((state) => state.auth.loading)
   const { handleRegister } = useAuth()
+  const navigate = useNavigate()
 
   const submitForm = async (event) => {
     event.preventDefault()
@@ -21,7 +21,7 @@ const Register = () => {
       password,
     })
     if (result) {
-      setSuccessMessage(result.message || 'Registration successful. Check your email to verify your account.')
+      navigate('/', { replace: true })
     }
   }
 
@@ -38,7 +38,6 @@ const Register = () => {
 
           <form onSubmit={submitForm} className="mt-8 space-y-5">
             {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-            {successMessage && <p role="status" className="text-sm text-emerald-400">{successMessage}</p>}
             <div>
               <label htmlFor="username" className="mb-2 block text-sm font-medium text-zinc-200">
                 Username
@@ -110,7 +109,7 @@ const Register = () => {
           <p className="mt-6 text-center text-sm text-zinc-300">
             Already have an account?{' '}
             <Link to="/login" className="font-semibold text-[#31b8c6] transition hover:text-[#45c7d4]">
-              Login or resend verification email
+              Login
             </Link>
           </p>
         </div>

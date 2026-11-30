@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown'
 import { useSelector } from 'react-redux'
 import { useChat } from '../hooks/useChat'
 import remarkGfm from 'remark-gfm'
+import { useAuth } from '../../auth/hook/useAuth'
 
 
 const Dashboard = () => {
@@ -14,6 +15,8 @@ const Dashboard = () => {
   const currentChatId = useSelector((state) => state.chat.currentChatId)
   const loading = useSelector((state) => state.chat.loading)
   const error = useSelector((state) => state.chat.error)
+  const authError = useSelector((state) => state.auth.error)
+  const { handleLogout } = useAuth()
 
   useEffect(() => {
     initializeSocketConnection()
@@ -63,7 +66,16 @@ const Dashboard = () => {
         </aside>
 
         <section className='relative max-w-3/5 mx-auto flex h-full min-w-0 flex-1 flex-col gap-4'>
-
+          <header className='flex shrink-0 items-center justify-end gap-3'>
+            {authError && <p role='alert' className='text-sm text-red-400'>{authError}</p>}
+            <button
+              type='button'
+              onClick={handleLogout}
+              className='rounded-lg border border-white/40 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10'
+            >
+              Logout
+            </button>
+          </header>
           <div className='messages flex-1 space-y-3 overflow-y-auto pr-1 pb-30'>
             {chats[ currentChatId ]?.messages.map((message) => (
               <div

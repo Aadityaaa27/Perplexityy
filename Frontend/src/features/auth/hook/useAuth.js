@@ -1,6 +1,6 @@
 import { useDispatch } from "react-redux";
 import { useCallback } from "react";
-import { register, login, getMe, resendVerification } from "../service/auth.api";
+import { register, login, getMe, logout } from "../service/auth.api";
 import { setUser, setLoading, setError } from "../auth.slice";
 
 
@@ -14,6 +14,7 @@ export function useAuth() {
             dispatch(setLoading(true))
             dispatch(setError(null))
             const data = await register({ email, username, password })
+            dispatch(setUser(data.user))
             return data
         } catch (error) {
             dispatch(setError(error.response?.data?.message || "Registration failed"))
@@ -38,16 +39,15 @@ export function useAuth() {
         }
     }, [dispatch])
 
-    const handleResendVerification = useCallback(async ({ email }) => {
+    const handleLogout = useCallback(async () => {
+        dispatch(setError(null))
         try {
-            dispatch(setLoading(true))
-            dispatch(setError(null))
-            return await resendVerification({ email })
+            await logout()
+            dispatch(setUser(null))
+            return true
         } catch (error) {
-            dispatch(setError(error.response?.data?.message || "Could not resend verification email"))
-            return null
-        } finally {
-            dispatch(setLoading(false))
+            dispatch(setError(error.response?.data?.message || "Logout failed"))
+            return false
         }
     }, [dispatch])
 
@@ -72,7 +72,7 @@ export function useAuth() {
     return {
         handleRegister,
         handleLogin,
-        handleResendVerification,
+        handleLogout,
         handleGetMe,
     }
 
