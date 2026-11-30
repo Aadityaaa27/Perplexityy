@@ -32,9 +32,9 @@ const Dashboard = () => {
     }
 
     setPendingMessage({ content: trimmedMessage, failed: false })
+    setChatInput('')
     const sent = await chat.handleSendMessage({ message: trimmedMessage, chatId: currentChatId })
     if (sent) {
-      setChatInput('')
       setPendingMessage(null)
     } else {
       setPendingMessage({ content: trimmedMessage, failed: true })
